@@ -1,0 +1,5 @@
+# The Flask app (app.py + templates/) can't run on Netlify, so the site is
+# served as a static page from public/, which calculates results in the browser.
+# No build step is needed: there is no package.json or other build tooling.
+[build]
+  publish = "public"
