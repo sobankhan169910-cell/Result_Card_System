@@ -26,26 +26,44 @@ def home():
         roll_no = request.form["roll_no"]
         student_class = request.form["student_class"]
         institution_type = request.form["institution_type"]
-        institution_name = request.form["institution_name"]
+        institution_names = [
+            name.strip()
+            for name in request.form.getlist("institution_name[]")
+            if name.strip()
+        ]
+        if not institution_names:
+            return "Enter at least one institution name.", 400
+        institution_name = ", ".join(institution_names)
 
-        # Sirf marks user se liye jayenge
+        student_subjects = [
+            name.strip()
+            for name in request.form.getlist("subject_name[]")
+            if name.strip()
+        ]
         marks = np.array([
-            int(request.form["english"]),
-            int(request.form["urdu"]),
-            int(request.form["math"]),
-            int(request.form["physics"]),
-            int(request.form["computer"]),
-            int(request.form["islamiat"])
+            int(mark)
+            for mark in request.form.getlist("subject_mark[]")
         ])
+        max_marks = np.array([
+            int(max_mark)
+            for max_mark in request.form.getlist("subject_max_mark[]")
+        ])
+        total_marks = int(request.form.get("total_marks", "0"))
 
-        total_marks = 600
-        obtained_marks = np.sum(marks)
+        if (
+            len(student_subjects) != len(marks)
+            or len(marks) != len(max_marks)
+            or not marks.size
+            or total_marks <= 0
+            or np.any(max_marks <= 0)
+            or np.any(marks < 0)
+            or np.any(marks > max_marks)
+        ):
+            return "Enter valid subject names and marks.", 400
+
+        obtained_marks = int(np.sum(marks))
         percentage = (obtained_marks / total_marks) * 100
-
-        if np.all(marks >= 40):
-            result = "PASS"
-        else:
-            result = "FAIL"
+        result = "PASS" if np.all(marks >= max_marks * 0.40) else "FAIL"
 
         student = {
             "name": name,
@@ -55,6 +73,8 @@ def home():
             "institution_type": institution_type,
             "institution_name": institution_name,
             "marks": marks.tolist(),
+            "max_marks": max_marks.tolist(),
+            "subjects": student_subjects,
             "total_marks": total_marks,
             "obtained_marks": obtained_marks,
             "percentage": round(percentage, 2),

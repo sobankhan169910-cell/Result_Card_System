@@ -12,7 +12,7 @@
 
         body {
             font-family: Arial, sans-serif;
-            background: #eeeeee;
+            background: #0a4a8f;
             margin: 0;
             padding: 30px;
         }
@@ -54,12 +54,85 @@
             margin-bottom: 10px;
         }
 
-        .subject label {
-            width: 220px;
+        .subject-name {
+            flex: 2;
         }
 
         .subject input {
             margin: 0;
+            min-width: 0;
+        }
+
+        .subject-max {
+            width: 120px;
+        }
+
+        .subject-obtained {
+            width: 120px;
+        }
+
+        .subject-header {
+            display: grid;
+            grid-template-columns: 2fr 120px 120px 48px;
+            gap: 15px;
+            color: #555;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .institution-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .institution-row input {
+            margin: 0;
+        }
+
+        .remove-institution {
+            width: 48px;
+            margin: 0;
+            padding: 10px;
+            background: #b42318;
+            font-size: 18px;
+        }
+
+        .add-institution {
+            width: auto;
+            background: #0a4a8f;
+            padding: 10px 18px;
+            margin: 5px 0 15px;
+        }
+
+        .total-marks-box {
+            background: #edf4fb;
+            border: 1px solid #0a4a8f;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .total-marks-box input {
+            width: 180px;
+            margin: 5px 0 0;
+        }
+
+        .remove-subject {
+            width: 48px;
+            margin: 0;
+            padding: 10px;
+            background: #b42318;
+            font-size: 18px;
+        }
+
+        .add-subject {
+            width: auto;
+            background: #0a4a8f;
+            padding: 10px 18px;
+            margin: 5px 0 15px;
         }
 
         button {
@@ -221,76 +294,41 @@
 
             <label>School / College Name</label>
 
-            <input type="text" name="institution_name" placeholder="Enter institution name" required>
+            <div id="institutions-list">
+                <div class="institution-row">
+                    <input type="text" name="institution_name[]" placeholder="Enter institution name" required>
+                    <button type="button" class="remove-institution" title="Remove institution" onclick="removeInstitution(this)">-</button>
+                </div>
+            </div>
+            <button type="button" class="add-institution" onclick="addInstitution()">+ Add School / College</button>
 
 
             <h2>Enter Marks</h2>
 
-
-            <!-- English -->
-
-            <div class="subject">
-
-                <label>English</label>
-
-                <input type="number" name="english" placeholder="Marks" min="0" max="100" required>
-
+            <div class="total-marks-box">
+                <label for="total_marks">Total Marks</label>
+                <input type="number" id="total_marks" name="total_marks" value="600" min="1" required>
             </div>
 
-
-            <!-- Urdu -->
-
-            <div class="subject">
-
-                <label>Urdu</label>
-
-                <input type="number" name="urdu" placeholder="Marks" min="0" max="100" required>
-
+            <div class="subject-header">
+                <span>Subject Name</span>
+                <span>Max Marks</span>
+                <span>Obtained Marks</span>
+                <span></span>
             </div>
 
-
-            <!-- Mathematics -->
-
-            <div class="subject">
-
-                <label>Mathematics</label>
-
-                <input type="number" name="math" placeholder="Marks" min="0" max="100" required>
-
+            <div id="subjects-list">
+                {% for subject in subjects %}
+                <div class="subject">
+                    <input class="subject-name" type="text" name="subject_name[]" value="{{ subject }}" placeholder="Subject name" required>
+                    <input class="subject-max" type="number" name="subject_max_mark[]" value="100" min="1" max="1000" required oninput="updateTotalMarks(); updateMaxLinkedMark(this)">
+                    <input class="subject-obtained" type="number" name="subject_mark[]" placeholder="Obtained" min="0" max="100" required oninput="updateMarkLimit(this)">
+                    <button type="button" class="remove-subject" title="Remove subject" onclick="removeSubject(this)">-</button>
+                </div>
+                {% endfor %}
             </div>
 
-
-            <!-- Physics -->
-
-            <div class="subject">
-
-                <label>Physics</label>
-
-                <input type="number" name="physics" placeholder="Marks" min="0" max="100" required>
-
-            </div>
-
-
-            <!-- Computer -->
-
-            <div class="subject">
-
-                <label>Computer Science</label>
-
-                <input type="number" name="computer" placeholder="Marks" min="0" max="100" required>
-
-            </div>
-
-
-            <!-- Islamiat -->
-
-            <div class="subject">
-
-                <label>Islamiat</label>
-
-                <input type="number" name="islamiat" placeholder="Marks" min="0" max="100" required>
-
-            </div>
+            <button type="button" class="add-subject" onclick="addSubject()">+ Add Subject</button>
 
 
             <button type="submit">
@@ -395,7 +433,7 @@
             </tr>
 
 
-            {% for subject in subjects %}
+            {% for subject in student.subjects %}
 
             <tr>
 
@@ -408,7 +446,7 @@
                 </td>
 
                 <td>
-                    100
+                    {{ student.max_marks[loop.index0] }}
                 </td>
 
                 <td>
@@ -481,6 +519,79 @@
 
     {% endfor %}
 
+    <script>
+        const totalMarksInput = document.getElementById("total_marks");
+        let totalMarksEdited = false;
+
+        function addInstitution() {
+            const list = document.getElementById("institutions-list");
+            const row = document.createElement("div");
+            row.className = "institution-row";
+            row.innerHTML =
+                '<input type="text" name="institution_name[]" placeholder="Enter institution name" required>' +
+                '<button type="button" class="remove-institution" title="Remove institution" onclick="removeInstitution(this)">-</button>';
+            list.appendChild(row);
+            row.querySelector("input").focus();
+        }
+
+        function removeInstitution(button) {
+            const list = document.getElementById("institutions-list");
+            if (list.querySelectorAll(".institution-row").length > 1) {
+                button.closest(".institution-row").remove();
+            } else {
+                alert("At least one institution name is required.");
+            }
+        }
+
+        totalMarksInput.addEventListener("input", function () {
+            totalMarksEdited = true;
+        });
+
+        function updateTotalMarks() {
+            if (totalMarksEdited) return;
+
+            let total = 0;
+            document.querySelectorAll('input[name="subject_max_mark[]"]').forEach(function (input) {
+                total += Number(input.value) || 0;
+            });
+            totalMarksInput.value = total || 1;
+        }
+
+        function updateMarkLimit(obtainedInput) {
+            const row = obtainedInput.closest(".subject");
+            const maxInput = row.querySelector('input[name="subject_max_mark[]"]');
+            obtainedInput.max = maxInput.value || 100;
+        }
+
+        function addSubject() {
+            const list = document.getElementById("subjects-list");
+            const row = document.createElement("div");
+            row.className = "subject";
+            row.innerHTML =
+                '<input class="subject-name" type="text" name="subject_name[]" placeholder="Subject name" required>' +
+                '<input class="subject-max" type="number" name="subject_max_mark[]" value="100" min="1" max="1000" required oninput="updateTotalMarks(); updateMaxLinkedMark(this)">' +
+                '<input class="subject-obtained" type="number" name="subject_mark[]" placeholder="Obtained" min="0" max="100" required oninput="updateMarkLimit(this)">' +
+                '<button type="button" class="remove-subject" title="Remove subject" onclick="removeSubject(this)">-</button>';
+            list.appendChild(row);
+            row.querySelector(".subject-name").focus();
+        }
+
+        function updateMaxLinkedMark(maxInput) {
+            const row = maxInput.closest(".subject");
+            const obtainedInput = row.querySelector('input[name="subject_mark[]"]');
+            obtainedInput.max = maxInput.value || 100;
+        }
+
+        function removeSubject(button) {
+            const list = document.getElementById("subjects-list");
+            if (list.querySelectorAll(".subject").length > 1) {
+                button.closest(".subject").remove();
+                updateTotalMarks();
+            } else {
+                alert("At least one subject is required.");
+            }
+        }
+    </script>
 
 </body>
 
